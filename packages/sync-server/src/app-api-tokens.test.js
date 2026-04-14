@@ -73,6 +73,38 @@ describe('/api-tokens', () => {
       expect(res.body.data).toHaveProperty('createdAt');
     });
 
+    it('returns a displayPrefix that matches the first 12 chars of the token', async () => {
+      const res = await request(app)
+        .post('/')
+        .send({ name: 'Prefix Match' })
+        .set('x-actual-token', sessionToken);
+
+      expect(res.statusCode).toEqual(201);
+      expect(res.body.data.displayPrefix).toBe(
+        res.body.data.token.slice(0, 12),
+      );
+    });
+
+    it('enforces UNIQUE(token_hash) on api_tokens', () => {
+      const insert = () =>
+        getAccountDb().mutate(
+          `INSERT INTO api_tokens (id, user_id, name, token_hash, display_prefix, created_at, expires_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [
+            uuidv4(),
+            userId,
+            'Dup hash',
+            'shared-hash-value',
+            'act_abcdefgh',
+            Math.floor(Date.now() / 1000),
+            -1,
+          ],
+        );
+
+      insert();
+      expect(insert).toThrow(/UNIQUE/i);
+    });
+
     it('should return 400 if name is missing', async () => {
       const res = await request(app)
         .post('/')
