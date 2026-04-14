@@ -23,7 +23,6 @@ export type AuthHandlers = {
   'api-tokens-list': typeof listApiTokens;
   'api-tokens-create': typeof createApiToken;
   'api-tokens-revoke': typeof revokeApiToken;
-  'api-tokens-update': typeof updateApiToken;
 };
 
 export const app = createApp<AuthHandlers>();
@@ -42,7 +41,6 @@ app.method('enable-password', enablePassword);
 app.method('api-tokens-list', listApiTokens);
 app.method('api-tokens-create', createApiToken);
 app.method('api-tokens-revoke', revokeApiToken);
-app.method('api-tokens-update', updateApiToken);
 
 async function didBootstrap() {
   return Boolean(await asyncStorage.getItem('did-bootstrap'));
@@ -401,7 +399,6 @@ export type ApiToken = {
   createdAt: number;
   lastUsedAt: number | null;
   expiresAt: number;
-  enabled: boolean;
   budgetIds: string[];
 };
 
@@ -498,43 +495,6 @@ async function revokeApiToken(params: {
           'X-ACTUAL-TOKEN': userToken,
           'Content-Type': 'application/json',
         },
-      },
-    );
-
-    const res = await response.json();
-    if (res.status === 'ok') {
-      return { success: true };
-    }
-    return { error: res.reason || 'unknown-error' };
-  } catch {
-    return { error: 'network-failure' };
-  }
-}
-
-async function updateApiToken(params: {
-  tokenId: string;
-  enabled: boolean;
-}): Promise<{ success: boolean } | { error: string }> {
-  const userToken = await asyncStorage.getItem('user-token');
-  if (!userToken) {
-    return { error: 'not-logged-in' };
-  }
-
-  try {
-    const serverConfig = getServer();
-    if (!serverConfig) {
-      throw new Error('No sync server configured.');
-    }
-
-    const response = await fetch(
-      serverConfig.BASE_SERVER + '/api-tokens/' + params.tokenId,
-      {
-        method: 'PATCH',
-        headers: {
-          'X-ACTUAL-TOKEN': userToken,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ enabled: params.enabled }),
       },
     );
 

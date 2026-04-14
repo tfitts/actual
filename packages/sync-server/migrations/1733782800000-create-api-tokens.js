@@ -15,7 +15,6 @@ export const up = async function () {
         created_at INTEGER NOT NULL,
         last_used_at INTEGER,
         expires_at INTEGER NOT NULL,
-        enabled INTEGER DEFAULT 1,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       );
 

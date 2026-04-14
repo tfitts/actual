@@ -7,7 +7,6 @@ import { Input } from '@actual-app/components/input';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
-
 import { send } from '@actual-app/core/platform/client/connection';
 import type {
   ApiToken,
@@ -36,7 +35,7 @@ function TokenRow({
   onRevoke,
 }: {
   token: ApiToken;
-  onRevoke: (id: string) => void;
+  onRevoke: (id: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -353,7 +352,7 @@ export function ApiTokensSettings() {
 
   useEffect(() => {
     if (serverURL) {
-      loadTokens();
+      void loadTokens();
     }
   }, [serverURL, loadTokens]);
 
@@ -369,7 +368,7 @@ export function ApiTokensSettings() {
   const handleTokenCreated = (token: ApiTokenCreateResult) => {
     setShowCreateModal(false);
     setNewToken(token);
-    loadTokens();
+    void loadTokens();
   };
 
   if (!serverURL) {

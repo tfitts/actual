@@ -28,10 +28,6 @@ type CreateTokenBody = {
   expiresAt?: number | null;
 };
 
-type UpdateTokenBody = {
-  enabled?: boolean;
-};
-
 // Create a new API token
 app.post(
   '/',
@@ -217,69 +213,3 @@ app.delete('/:id', async (req: Request<{ id: string }>, res: Response) => {
     });
   }
 });
-
-// Enable or disable an API token
-app.patch(
-  '/:id',
-  async (
-    req: Request<{ id: string }, object, UpdateTokenBody>,
-    res: Response,
-  ) => {
-    const locals = res.locals as ApiTokenLocals;
-
-    if (locals.auth_method === 'api_token') {
-      res.status(403).send({
-        status: 'error',
-        reason: 'forbidden-auth-method',
-        details: 'API tokens cannot manage other API tokens',
-      });
-      return;
-    }
-
-    const userId = locals.user_id;
-    const tokenId = req.params.id;
-    const { enabled } = req.body || {};
-
-    if (!tokenId) {
-      res.status(400).send({
-        status: 'error',
-        reason: 'invalid-token-id',
-        details: 'Token ID is required',
-      });
-      return;
-    }
-
-    if (typeof enabled !== 'boolean') {
-      res.status(400).send({
-        status: 'error',
-        reason: 'invalid-enabled',
-        details: 'enabled must be a boolean',
-      });
-      return;
-    }
-
-    try {
-      const updated = apiTokenService.setTokenEnabled(tokenId, userId, enabled);
-
-      if (!updated) {
-        res.status(404).send({
-          status: 'error',
-          reason: 'not-found',
-          details: 'Token not found or you do not have permission to update it',
-        });
-        return;
-      }
-
-      res.status(200).send({
-        status: 'ok',
-      });
-    } catch (error) {
-      console.error('Failed to update API token:', error);
-      res.status(500).send({
-        status: 'error',
-        reason: 'internal-error',
-        details: 'Failed to update API token',
-      });
-    }
-  },
-);

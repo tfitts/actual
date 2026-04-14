@@ -2,8 +2,8 @@ import crypto from 'crypto';
 
 import { v4 as uuidv4 } from 'uuid';
 
-import { getAccountDb } from '../account-db';
-import { TOKEN_EXPIRATION_NEVER } from '../util/validate-user';
+import { getAccountDb } from '#account-db';
+import { TOKEN_EXPIRATION_NEVER } from '#util/validate-user';
 
 // ============================================
 // Database Row Types (internal use)
@@ -19,7 +19,6 @@ type ApiTokenRow = {
   created_at: number;
   last_used_at: number | null;
   expires_at: number;
-  enabled: number; // SQLite stores booleans as 0/1
 };
 
 /** Raw row from api_token_budgets table */
@@ -69,7 +68,6 @@ export type TokenListItem = {
   createdAt: number;
   lastUsedAt: number | null;
   expiresAt: number;
-  enabled: boolean;
   budgetIds: string[];
 };
 
@@ -84,7 +82,6 @@ export type ApiTokenService = {
   validateToken(token: string): Promise<ValidateTokenResult | null>;
   listTokens(userId: string): TokenListItem[];
   revokeToken(tokenId: string, userId: string): boolean;
-  setTokenEnabled(tokenId: string, userId: string, enabled: boolean): boolean;
   getTokenBudgets(tokenId: string): string[];
   hasAccessToBudget(tokenId: string, budgetId: string, userId: string): boolean;
 };
@@ -142,8 +139,8 @@ export const apiTokenService: ApiTokenService = {
 
     accountDb.transaction(() => {
       accountDb.mutate(
-        `INSERT INTO api_tokens (id, user_id, name, token_hash, display_prefix, created_at, expires_at, enabled)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+        `INSERT INTO api_tokens (id, user_id, name, token_hash, display_prefix, created_at, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
           tokenId,
           userId,
@@ -186,17 +183,13 @@ export const apiTokenService: ApiTokenService = {
     const tokenHash = hashToken(token);
 
     const tokenRow = accountDb.first<ApiTokenRow>(
-      `SELECT id, user_id, expires_at, enabled, last_used_at
+      `SELECT id, user_id, expires_at, last_used_at
        FROM api_tokens
        WHERE token_hash = ?`,
       [tokenHash],
     );
 
     if (!tokenRow) {
-      return null;
-    }
-
-    if (!tokenRow.enabled) {
       return null;
     }
 
@@ -237,7 +230,7 @@ export const apiTokenService: ApiTokenService = {
     const accountDb = getAccountDb() as WrappedDatabase;
 
     const tokens = accountDb.all<ApiTokenRow>(
-      `SELECT id, name, display_prefix, created_at, last_used_at, expires_at, enabled
+      `SELECT id, name, display_prefix, created_at, last_used_at, expires_at
        FROM api_tokens
        WHERE user_id = ?
        ORDER BY created_at DESC`,
@@ -270,7 +263,6 @@ export const apiTokenService: ApiTokenService = {
       createdAt: token.created_at,
       lastUsedAt: token.last_used_at,
       expiresAt: token.expires_at,
-      enabled: Boolean(token.enabled),
       budgetIds: budgetsByToken.get(token.id) || [],
     }));
   },
@@ -298,20 +290,6 @@ export const apiTokenService: ApiTokenService = {
     });
 
     return true;
-  },
-
-  /**
-   * Enable or disable an API token.
-   */
-  setTokenEnabled(tokenId: string, userId: string, enabled: boolean): boolean {
-    const accountDb = getAccountDb() as WrappedDatabase;
-
-    const result = accountDb.mutate(
-      `UPDATE api_tokens SET enabled = ? WHERE id = ? AND user_id = ?`,
-      [enabled ? 1 : 0, tokenId, userId],
-    );
-
-    return result.changes > 0;
   },
 
   /**
