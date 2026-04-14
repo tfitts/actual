@@ -78,7 +78,7 @@ function TokenRow({
       <View style={{ flex: 1 }}>
         <Text style={{ fontWeight: 600 }}>{token.name}</Text>
         <Text style={{ fontSize: 12, color: theme.pageTextSubdued }}>
-          <code>{token.prefix}...</code>
+          <code>{token.displayPrefix}...</code>
         </Text>
         <Text style={{ fontSize: 11, color: theme.pageTextSubdued }}>
           <Trans>Created:</Trans> {formatDate(token.createdAt, t)}

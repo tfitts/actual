@@ -118,7 +118,7 @@ app.post(
         data: {
           id: result.id,
           token: result.token, // Only returned on creation
-          prefix: result.prefix,
+          displayPrefix: result.displayPrefix,
           name: result.name,
           budgetIds: result.budgetIds,
           createdAt: result.createdAt,

@@ -10,8 +10,8 @@ export const up = async function () {
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
         name TEXT NOT NULL,
-        token_hash TEXT NOT NULL,
-        token_prefix TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        display_prefix TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         last_used_at INTEGER,
         expires_at INTEGER NOT NULL,
@@ -28,7 +28,6 @@ export const up = async function () {
       );
 
       CREATE INDEX idx_api_tokens_user_id ON api_tokens(user_id);
-      CREATE INDEX idx_api_tokens_prefix ON api_tokens(token_prefix);
       CREATE INDEX idx_api_token_budgets_token_id ON api_token_budgets(token_id);
       `,
     );
@@ -42,7 +41,6 @@ export const down = async function () {
     accountDb.exec(
       `
       DROP INDEX IF EXISTS idx_api_token_budgets_token_id;
-      DROP INDEX IF EXISTS idx_api_tokens_prefix;
       DROP INDEX IF EXISTS idx_api_tokens_user_id;
       DROP TABLE IF EXISTS api_token_budgets;
       DROP TABLE IF EXISTS api_tokens;

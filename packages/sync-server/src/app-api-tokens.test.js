@@ -69,7 +69,7 @@ describe('/api-tokens', () => {
       expect(res.body.data).toHaveProperty('token');
       expect(res.body.data.token).toMatch(/^act_/);
       expect(res.body.data.name).toBe('Test Token');
-      expect(res.body.data).toHaveProperty('prefix');
+      expect(res.body.data).toHaveProperty('displayPrefix');
       expect(res.body.data).toHaveProperty('createdAt');
     });
 
@@ -211,7 +211,7 @@ describe('/api-tokens', () => {
       expect(res.body.data.length).toBe(2);
       // Tokens should not include the actual token value
       expect(res.body.data[0]).not.toHaveProperty('token');
-      expect(res.body.data[0]).toHaveProperty('prefix');
+      expect(res.body.data[0]).toHaveProperty('displayPrefix');
       expect(res.body.data[0]).toHaveProperty('name');
     });
 

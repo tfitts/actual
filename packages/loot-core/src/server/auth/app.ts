@@ -397,7 +397,7 @@ async function enablePassword(passwordConfig: { password: string }) {
 export type ApiToken = {
   id: string;
   name: string;
-  prefix: string;
+  displayPrefix: string;
   createdAt: number;
   lastUsedAt: number | null;
   expiresAt: number;
