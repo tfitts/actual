@@ -4,6 +4,52 @@ import * as winston from 'winston';
 
 import { validateSession } from './validate-user';
 
+type ApiTokenLocals = {
+  auth_method?: string;
+  budget_ids?: string[];
+};
+
+const validateBudgetScopeMiddleware = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const locals = res.locals as ApiTokenLocals;
+
+  if (locals.auth_method !== 'api_token') {
+    return next();
+  }
+
+  const budgetIds = locals.budget_ids;
+
+  if (!budgetIds || budgetIds.length === 0) {
+    return next();
+  }
+
+  const body = req.body as { fileId?: unknown } | undefined;
+  const query = req.query as { fileId?: unknown };
+  const params = req.params as { fileId?: unknown };
+  const fileId =
+    req.headers['x-actual-file-id'] ||
+    body?.fileId ||
+    query?.fileId ||
+    params?.fileId;
+
+  if (!fileId) {
+    return next();
+  }
+
+  if (typeof fileId === 'string' && budgetIds.includes(fileId)) {
+    return next();
+  }
+
+  res.status(403).send({
+    status: 'error',
+    reason: 'token-scope-error',
+    details: 'The API token does not have access to this budget',
+  });
+};
+
 async function errorMiddleware(
   err: Error,
   req: Request,
@@ -60,4 +106,9 @@ const requestLoggerMiddleware = expressWinston.logger({
   ),
 });
 
-export { validateSessionMiddleware, errorMiddleware, requestLoggerMiddleware };
+export {
+  validateSessionMiddleware,
+  validateBudgetScopeMiddleware,
+  errorMiddleware,
+  requestLoggerMiddleware,
+};
